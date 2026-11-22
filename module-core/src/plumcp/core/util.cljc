@@ -18,7 +18,8 @@
    #?(:clj [plumcp.core.util.json :as json])
    [clojure.core.protocols :as cp]
    [clojure.pprint :as pp]
-   [clojure.string :as str])
+   [clojure.string :as str]
+   [clojure.walk :as walk])
   #?(:cljs (:require-macros [plumcp.core.util :refer [catch!]])
      :clj (:import
            [clojure.lang ExceptionInfo]
@@ -335,6 +336,26 @@
             (dissoc m v))
           (dissoc k)))
     m))
+
+
+(defn keywordize-keys-recursively
+  "Like clojure.walk/keywordize-keys, but does so recursively."
+  [data]
+  (-> (fn [element]
+        (if (map? element)
+          (walk/keywordize-keys element)
+          element))
+      (walk/postwalk data)))
+
+
+(defn stringify-keys-recursively
+  "Like clojure.walk/stringify-keys, but does so recursively."
+  [data]
+  (-> (fn [element]
+        (if (map? element)
+          (walk/stringify-keys element)
+          element))
+      (walk/postwalk data)))
 
 
 ;; --- Exception convenience ---
