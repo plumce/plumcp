@@ -86,9 +86,12 @@ All notable changes to this project will be documented in this file. This change
 - Era26 Server extensions
   - [WIP] Skills
     - [Todo] Filesystem based Skills support
+    - [Todo] Skill reading (`resources/read` method) support for skills
 - [Todo] Era26 Client Capability
   - [Todo] Client Extension support
     - [Todo] Add Skills client support
+- YAML module: `plumcp.core-yaml`
+  - Functions for parsing and generating YAML (for Skills support)
 
 ### Changed
 
