@@ -7,7 +7,8 @@
                 *assert* true
                 *unchecked-math* :warn-on-boxed}
   :dependencies [[io.github.plumce/plumcp.core "{{version}}"]
-                 [clj-commons/clj-yaml "1.0.30"]]
+                 [clj-commons/clj-yaml "1.0.30"
+                  :exclusions [org.clojure/clojure]]]
   :repl-options {:init-ns plumcp.core}
   :profiles {:dev {:dependencies [[org.clojure/clojure "1.12.6"]]}}
   :scm {:dir ".."}

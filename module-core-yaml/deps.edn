@@ -1,4 +1,4 @@
 {:paths ["resources" "src"]
  :deps {module/core {:local/root "../module-core"}
-        clj-commons/clj-yaml {:mvn/version "1.0.30"}}}
-
+        clj-commons/clj-yaml {:mvn/version "1.0.30"
+                              :exclusions [org.clojure/clojure]}}}

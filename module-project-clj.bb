@@ -4,7 +4,7 @@
          '[selmer.parser :as sel])
 
 
-(def module-version "0.4.0-SNAPSHOT")
+(def module-version "0.4.0-alpha2")
 
 
 (defn delete-tree

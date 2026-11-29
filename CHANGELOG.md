@@ -70,7 +70,7 @@ All notable changes to this project will be documented in this file. This change
     - Java: https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API/Writing_a_WebSocket_server_in_Java
     - Node: https://blog.stackademic.com/native-websocket-support-in-node-js-24-2aa17c6026ea
 
-## [0.4.0-alpha2] - 2026-???-??
+## [0.4.0-alpha2] - 2026-Nov-29
 
 ### Highlight
 
@@ -80,19 +80,19 @@ All notable changes to this project will be documented in this file. This change
 
 ### Added
 
-- Era26 Server methods
-  - [Todo] `subscriptions/listen`
-  - [Todo] `notifications/subscriptions/acknowledged`
 - Era26 Server extensions
   - Skills
     - Core Skills capability - new fn `p.c.a.capability/make-skill-item`
     - Filesystem based Skills support - `p.c.a.capability.skills-filesystem`
-    - Skill reading (`resources/read` method) support for skills
+    - Skill reading (`resources/read` method) support
+- YAML module: `plumcp.core-yaml`
+  - Functions for parsing and generating YAML (for Skills support)
+- Era26 Server methods
+  - [Todo] `subscriptions/listen`
+  - [Todo] `notifications/subscriptions/acknowledged`
 - [Todo] Era26 Client Capability
   - [Todo] Client Extension support
     - [Todo] Add Skills client support
-- YAML module: `plumcp.core-yaml`
-  - Functions for parsing and generating YAML (for Skills support)
 
 ### Changed
 
