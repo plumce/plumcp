@@ -90,8 +90,9 @@
         skill-resources (-> fs-base-path
                             (discover-resources skill-name)
                             u/do-await)
+        skill-uri-prefix (str "skill://" skill-name "/")
         skill (e26eg/make-skill
-               {:uri (str "skill://" skill-name "/" fs-relative-path)
+               {:uri (str skill-uri-prefix fs-relative-path)
                 :frontmatter (e26eg/make-skill-frontmatter frontmatter)
                 :resources skill-resources})
         read-opts (-> {}
@@ -105,9 +106,11 @@
                     {:skill skill}
                     ;; method: resources/read
                     sd/method-resources-read
-                    (let [contents (eg/make-text-resource-contents
+                    (let [uri-file (->> (u/stripl uri skill-uri-prefix)
+                                        (str fs-base-path "/"))
+                          contents (eg/make-text-resource-contents
                                     uri
-                                    (-> (slurp filename)
+                                    (-> (slurp uri-file)
                                         u/do-await)
                                     read-opts)]
                       {:contents [contents]})

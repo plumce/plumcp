@@ -265,9 +265,18 @@
   (let [cap-prompts (some-> prompts
                             ic/make-prompts-capability)
         cap-resources (when (or resources resource-templates skills)
-                        (->> {:get-extra-resource-items (constantly skills)}
-                             (ic/make-resources-capability resources
-                                                           resource-templates)))
+                        (letfn [(skill-res [each-skill]
+                                  (let [handler (:handler each-skill)]
+                                    (->> (:resources each-skill)
+                                         (map #(assoc % :handler handler)))))
+                                (skill-res-items []
+                                  (->> skills
+                                       (mapcat skill-res)
+                                       vec
+                                       constantly))]
+                          (->> {:get-extra-resource-items (skill-res-items)}
+                               (ic/make-resources-capability resources
+                                                             resource-templates))))
         cap-tools (some-> tools
                           ic/make-tools-capability)
         cap-completion (when (or completion-prompt-refs

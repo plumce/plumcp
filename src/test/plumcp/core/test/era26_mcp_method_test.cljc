@@ -130,7 +130,8 @@
     (testing "skills/get"
       (let [skill-name "travel-planning"  ; from SKILL.md frontmatter
             skill-file "SKILL.md"
-            skill-uri (format "skill://%s/%s" skill-name skill-file)
+            skill-prefix (format "skill://%s/" skill-name)
+            skill-uri (str skill-prefix skill-file)
             skills-get-request (e26eg/make-get-skill-request
                                 {:uri skill-uri
                                  :request-meta-object request-meta-object})
@@ -143,17 +144,29 @@
                                (get-in $ [:result :skill :resources])
                                (sort-by :uri $)
                                (vec $))
-            resource-read-request (-> skill-uri
+            res-main-read-request (-> skill-uri
                                       eg/make-read-resource-request
                                       (es/as-era26-request request-meta-object))
-            resource-read-result (-> resource-read-request
+            res-main-read-result (-> res-main-read-request
                                      (rt/?server-info server-info)
                                      (rt/?server-capabilities server-capabilities)
                                      im/resources-read
                                      u/do-await)
-            resource-txt-payload (-> (str skill-directory "/" skill-filename)
+            res-main-txt-payload (-> (str skill-directory "/" skill-filename)
                                      slurp
-                                     u/do-await)]
+                                     u/do-await)
+            resource-any-name "resources/travel-guides/travel-tips.md"
+            res-any-read-request (-> (str skill-prefix resource-any-name)
+                                     eg/make-read-resource-request
+                                     (es/as-era26-request request-meta-object))
+            res-any-read-result (-> res-any-read-request
+                                    (rt/?server-info server-info)
+                                    (rt/?server-capabilities server-capabilities)
+                                    im/resources-read
+                                    u/do-await)
+            res-any-payload (-> (str skill-directory "/" resource-any-name)
+                                slurp
+                                u/do-await)]
         (is (ts/malli-validate e26sd/GetSkillResult
                                (:result skills-get-result))
             "schema must match")
@@ -209,7 +222,12 @@
                skills-resources)
             "Skill resources should match")
         (is (= {:contents [{:uri skill-uri
-                            :text resource-txt-payload
+                            :text res-main-txt-payload
                             :mimeType "text/markdown"}]}
-               (:result resource-read-result))
+               (:result res-main-read-result))
+            "Main skill resource should be readable as a resource")
+        (is (= {:contents [{:uri (str skill-prefix resource-any-name)
+                            :text res-any-payload
+                            :mimeType "text/markdown"}]}
+               (:result res-any-read-result))
             "Any skill resource should be readable as a resource")))))

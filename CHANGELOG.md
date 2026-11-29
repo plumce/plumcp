@@ -81,6 +81,7 @@ All notable changes to this project will be documented in this file. This change
 ### Added
 
 - Era26 Server methods
+  - [Todo] `resources/directory/read`
   - [Todo] `subscriptions/listen`
   - [Todo] `notifications/subscriptions/acknowledged`
 - [Todo] Era26 Client Capability
@@ -89,7 +90,7 @@ All notable changes to this project will be documented in this file. This change
 
 ### Fixed
 
-- [Todo] Register Filesystem Skill resources as extra-resources
+- Fetch Filesystem Skill resources when requested via `resources/read`
 
 ## [0.4.0-alpha2] - 2026-Nov-29
 
