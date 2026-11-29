@@ -139,6 +139,7 @@
         (if-let [{:keys [handler params]} (p/find-handler skills-capability
                                                           uri)]
           (-> {:uri uri
+               :method e26sd/method-skills-get
                :params params}
               (im/copy-deps jsonrpc-request)
               handler

@@ -72,8 +72,10 @@
 
    See: `find-named-handler`, `find-uri-handler`"
   [get-items-list-map & {:keys [declaration
+                                get-extra-items-list-map
                                 find-handler]
                          :or {declaration {:listChanged true}
+                              get-extra-items-list-map (constantly {})
                               find-handler find-named-handler}}]
   (reify
     p/IMcpCapability
@@ -86,6 +88,7 @@
     p/IMcpInvokableCapability
     (find-handler [_ args] (as-> (get-items-list-map) $
                              (vals $)
+                             (concat $ (vals (get-extra-items-list-map)))
                              (apply concat $)
                              (find-handler $ args)))))
 
@@ -423,19 +426,30 @@
    ^{:see [make-resources-capability-resource-template-item]}
    get-resources-capability-resource-template-items
    & {:keys [declaration
+             get-extra-resource-items           ; excluded from resources/list response
+             get-extra-resource-template-items  ; excluded from resources/templates/list response
              find-handler]
       :or {declaration {:listChanged true
                         :subscribe true}
+           get-extra-resource-items (constantly [])
+           get-extra-resource-template-items (constantly [])
            find-handler find-uri-handler}}]
   (let [f-resource-items (-> get-resources-capability-resource-items
                              items->list-applier)
         f-template-items (-> get-resources-capability-resource-template-items
-                             items->list-applier)]
+                             items->list-applier)
+        f-extra-resource-items (-> get-extra-resource-items
+                                   items->list-applier)
+        f-extra-template-items (-> get-extra-resource-template-items
+                                   items->list-applier)]
     (-> (fn [] {sd/method-resources-list
                 (f-resource-items)
                 sd/method-resources-templates-list
                 (f-template-items)})
         (make-listed-capability {:declaration declaration
+                                 :get-extra-items-list-map (fn []
+                                                             {sd/method-resources-list (f-extra-resource-items)
+                                                              sd/method-resources-templates-list (f-extra-template-items)})
                                  :find-handler find-handler}))))
 
 
@@ -557,10 +571,10 @@
              find-handler]
       :or {declaration {:directoryRead true}
            find-handler find-uri-handler}}]
-  (let [f-resource-items (-> get-skills-capability-items
-                             items->list-applier)]
+  (let [f-skill-items (-> get-skills-capability-items
+                          items->list-applier)]
     (-> (fn [] {e26sd/method-skills-list
-                (f-resource-items)})
+                (f-skill-items)})
         (make-listed-capability {:declaration declaration
                                  :find-handler find-handler}))))
 

@@ -15,6 +15,7 @@
    [plumcp.core.deps.runtime-support :as rs]
    [plumcp.core.impl.impl-capability :as ic]
    [plumcp.core.impl.method-handler :as mh]
+   [plumcp.core.schema.era26-schema-defs :as e26sd]
    [plumcp.core.schema.json-rpc :as jr]
    [plumcp.core.schema.schema-defs :as sd]
    [plumcp.core.util :as u :refer [#?(:cljs format)]]))
@@ -101,9 +102,20 @@
   [^{:see [e26eg/make-skill]} skill
    ^{:see [e26eg/make-get-skill-request
            e26eg/make-get-skill-result]} handler]
-  (let [skills-get-handler (-> handler
-                               mh/make-get-skill-handler)]
-    (ic/make-skills-capability-item skill skills-get-handler)))
+  (let [skill-handler (fn [{:keys [method]
+                            :as kwargs}]
+                        (condp = method
+                          ;; method: skills/get
+                          e26sd/method-skills-get
+                          (-> (handler kwargs)
+                              mh/as-get-skill-result)
+                          ;; method: resources/read
+                          sd/method-resources-read
+                          (-> (handler kwargs)
+                              mh/as-read-resource-result)
+                          ;; else error
+                          (u/expected-keys! kwargs [:method])))]
+    (ic/make-skills-capability-item skill skill-handler)))
 
 
 ;; --- Primitives ---
@@ -252,9 +264,10 @@
            ^{:see [make-skill-item]} skills]}]
   (let [cap-prompts (some-> prompts
                             ic/make-prompts-capability)
-        cap-resources (when (or resources resource-templates)
-                        (ic/make-resources-capability resources
-                                                      resource-templates))
+        cap-resources (when (or resources resource-templates skills)
+                        (->> {:get-extra-resource-items (constantly skills)}
+                             (ic/make-resources-capability resources
+                                                           resource-templates)))
         cap-tools (some-> tools
                           ic/make-tools-capability)
         cap-completion (when (or completion-prompt-refs

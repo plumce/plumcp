@@ -20,7 +20,9 @@
    [plumcp.core.impl.impl-capability :as ic]
    [plumcp.core.schema.era26-schema-defs :as e26sd]
    [plumcp.core.test.test-support :as ts]
-   [plumcp.core.util :as u :refer [#?(:cljs format)]]))
+   [plumcp.core.util :as u :refer #?(:cljs [format slurp]
+                                     :clj [])]
+   [plumcp.core.impl.impl-method :as im]))
 
 
 (deftest ^:async server-discover-test
@@ -106,12 +108,11 @@
         skill-item (-> skill-directory
                        (csf/make-skill-item-from-filesystem skill-filename)
                        u/do-await)
-        skills-cap (ic/make-skills-capability [skill-item])
         ;; plumbing
         server-info (es/make-info "Test server" "0.1.0")
         client-capabilities (e26eg/make-client-capabilities)
-        server-capabilities (e26eg/make-server-capabilities
-                             {:skills skills-cap})
+        server-capabilities (cap/primitives->server-capabilities
+                             {:skills [skill-item]})
         request-meta-object (e26eg/make-request-meta-object
                              {:protocol-version e26sd/protocol-version-max
                               :client-capabilities client-capabilities})]
@@ -141,7 +142,18 @@
             skills-resources (as-> skills-get-result $
                                (get-in $ [:result :skill :resources])
                                (sort-by :uri $)
-                               (vec $))]
+                               (vec $))
+            resource-read-request (-> skill-uri
+                                      eg/make-read-resource-request
+                                      (es/as-era26-request request-meta-object))
+            resource-read-result (-> resource-read-request
+                                     (rt/?server-info server-info)
+                                     (rt/?server-capabilities server-capabilities)
+                                     im/resources-read
+                                     u/do-await)
+            resource-txt-payload (-> (str skill-directory "/" skill-filename)
+                                     slurp
+                                     u/do-await)]
         (is (ts/malli-validate e26sd/GetSkillResult
                                (:result skills-get-result))
             "schema must match")
@@ -195,4 +207,9 @@
                  "sha256:93b8cbced97f2590e01e42c34ce96b797b31199fe9045a521a600353685227d2",
                  :size 133}]
                skills-resources)
-            "Skill resources should match")))))
+            "Skill resources should match")
+        (is (= {:contents [{:uri skill-uri
+                            :text resource-txt-payload
+                            :mimeType "text/markdown"}]}
+               (:result resource-read-result))
+            "Any skill resource should be readable as a resource")))))

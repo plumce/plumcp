@@ -15,10 +15,14 @@
    #?(:clj [plumcp.core.util-java :as uj])
    [clojure.string :as str]
    [plumcp.core.api.capability :as cap]
+   [plumcp.core.api.entity-gen :as eg]
    [plumcp.core.api.era26-entity-gen :as e26eg]
+   [plumcp.core.schema.era26-schema-defs :as e26sd]
+   [plumcp.core.schema.schema-defs :as sd]
    [plumcp.core.util :as u :refer [#?(:cljs slurp)]]
    [plumcp.core.util.crypto :as cr]
    [plumcp.core.util.filesystem :as fs]
+   [plumcp.core.util.mime-type :as mt]
    [plumcp.core.util.yaml :as uy]))
 
 
@@ -89,6 +93,26 @@
         skill (e26eg/make-skill
                {:uri (str "skill://" skill-name "/" fs-relative-path)
                 :frontmatter (e26eg/make-skill-frontmatter frontmatter)
-                :resources skill-resources})]
-    (cap/make-skill-item skill (^:async fn [{:keys [uri]}]
-                                 {:skill skill}))))
+                :resources skill-resources})
+        read-opts (-> {}
+                      (u/assoc-some
+                       :mime-type (mt/filename->mime-type filename)))
+        handler (^:async fn [{:keys [uri method]
+                              :as kwargs}]
+                  (condp = method
+                    ;; method: skills/get
+                    e26sd/method-skills-get
+                    {:skill skill}
+                    ;; method: resources/read
+                    sd/method-resources-read
+                    (let [contents (eg/make-text-resource-contents
+                                    uri
+                                    (-> (slurp filename)
+                                        u/do-await)
+                                    read-opts)]
+                      {:contents [contents]})
+                    ;; else error
+                    (u/expected-enum! method
+                                      #{e26sd/method-skills-get
+                                        sd/method-resources-read})))]
+    (cap/make-skill-item skill handler)))

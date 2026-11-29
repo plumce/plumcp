@@ -402,6 +402,7 @@
         (if-let [{:keys [handler params]} (p/find-handler resources-capability
                                                           uri)]
           (-> {:uri uri
+               :method sd/method-resources-read
                :params params}
               (copy-deps jsonrpc-request)
               handler

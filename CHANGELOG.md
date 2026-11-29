@@ -84,10 +84,10 @@ All notable changes to this project will be documented in this file. This change
   - [Todo] `subscriptions/listen`
   - [Todo] `notifications/subscriptions/acknowledged`
 - Era26 Server extensions
-  - [WIP] Skills
+  - Skills
     - Core Skills capability - new fn `p.c.a.capability/make-skill-item`
     - Filesystem based Skills support - `p.c.a.capability.skills-filesystem`
-    - [Todo] Skill reading (`resources/read` method) support for skills
+    - Skill reading (`resources/read` method) support for skills
 - [Todo] Era26 Client Capability
   - [Todo] Client Extension support
     - [Todo] Add Skills client support
