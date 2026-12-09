@@ -84,6 +84,7 @@
    esd/method-server-discover e26im/server-discover
    esd/method-skills-list e26im/skills-list
    esd/method-skills-get e26im/skills-get
+   esd/method-resources-directory-read e26im/resources-directory-read
    ;;
    })
 

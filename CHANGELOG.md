@@ -81,12 +81,14 @@ All notable changes to this project will be documented in this file. This change
 ### Added
 
 - Era26 Server methods
-  - [Todo] `resources/directory/read`
+  - `resources/directory/read`
   - [Todo] `subscriptions/listen`
   - [Todo] `notifications/subscriptions/acknowledged`
 - [Todo] Era26 Client Capability
   - [Todo] Client Extension support
     - [Todo] Add Skills client support
+- Protocol
+  - `p.c.p/IMcpListedExtraCapability` is added for listed capabilities
 
 ### Fixed
 

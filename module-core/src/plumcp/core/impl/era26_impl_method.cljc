@@ -10,6 +10,7 @@
 (ns plumcp.core.impl.era26-impl-method
   "Implementation of the client and server MCP methods."
   (:require
+   [clojure.string :as str]
    [plumcp.core.api.entity-gen :as eg]
    [plumcp.core.api.era26-entity-gen :as e26eg]
    [plumcp.core.deps.runtime :as rt]
@@ -157,7 +158,17 @@
               e26sd/ReadResourceDirectoryResultResponse]} resources-directory-read
   [{params :params
     :as jsonrpc-request}]
-  :FIXME
-  (jr/jsonrpc-failure sd/error-code-method-not-found
-                      "Not implemented yet"
-                      {:uri (:uri params)}))
+  (im/with-resources-capability
+    jsonrpc-request
+    (^:async fn [resources-capability]
+      (let [uri (:uri params)
+            uri-prefix (str uri
+                            (when-not (str/ends-with? uri "/") "/"))
+            resources-list (p/obtain-all resources-capability
+                                         sd/method-resources-list)]
+        (-> {:resources (filterv (fn [res]
+                                   (str/starts-with? (:uri res)
+                                                     uri-prefix))
+                                 resources-list)}
+            im/make-result
+            (make-e26result jsonrpc-request))))))

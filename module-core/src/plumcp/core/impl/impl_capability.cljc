@@ -85,6 +85,13 @@
                                    (get $ method-name)
                                    (mapv #(dissoc % :handler :matcher)
                                          $)))
+    p/IMcpListedExtraCapability
+    (obtain-all  [_ method-name] (as-> (get-items-list-map) $
+                                   (merge-with concat $
+                                               (get-extra-items-list-map))
+                                   (get $ method-name)
+                                   (mapv #(dissoc % :handler :matcher)
+                                         $)))
     p/IMcpInvokableCapability
     (find-handler [_ args] (as-> (get-items-list-map) $
                              (vals $)

@@ -230,4 +230,27 @@
                             :text res-any-payload
                             :mimeType "text/markdown"}]}
                (:result res-any-read-result))
-            "Any skill resource should be readable as a resource")))))
+            "Any skill resource should be readable as a resource")))
+    (testing "resources/directory/read"
+      (let [request (e26eg/make-read-resource-directory-request
+                     {:uri "skill://travel-planning/resources/travel-guides"
+                      :request-meta-object request-meta-object})
+            result (-> request
+                       (rt/?server-info server-info)
+                       (rt/?server-capabilities server-capabilities)
+                       e26im/resources-directory-read
+                       u/do-await)]
+        (is (= [{:uri
+                 "skill://travel-planning/resources/travel-guides/safety-guidelines.md",
+                 :digest
+                 "sha256:bcbc4e1817e8a7258aad99a7c660a6a414a9aaa8e42e13f9c622f8635fb7742f",
+                 :size 150}
+                {:uri
+                 "skill://travel-planning/resources/travel-guides/travel-tips.md",
+                 :digest
+                 "sha256:93b8cbced97f2590e01e42c34ce96b797b31199fe9045a521a600353685227d2",
+                 :size 133}]
+               (as-> result $
+                 (get-in $ [:result :resources])
+                 (sort-by :uri $)
+                 (vec $))))))))
