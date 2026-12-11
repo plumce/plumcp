@@ -18,7 +18,8 @@
    #?(:clj [plumcp.core.util.json :as json])
    [clojure.core.protocols :as cp]
    [clojure.pprint :as pp]
-   [clojure.string :as str])
+   [clojure.string :as str]
+   [clojure.walk :as walk])
   #?(:cljs (:require-macros [plumcp.core.util :refer [catch!]])
      :clj (:import
            [clojure.lang ExceptionInfo]
@@ -26,7 +27,7 @@
            [java.net URLDecoder URLEncoder]
            [java.nio.charset StandardCharsets]
            [java.text SimpleDateFormat]
-           [java.util Base64 Date TimeZone])))
+           [java.util Base64 Base64$Encoder Date HexFormat TimeZone])))
 
 
 ;; --- Async handling (CLJC with JS-interop) ---
@@ -49,6 +50,19 @@
   (if (:ns &env) ;; :ns only exists in CLJS
     `(await ~expr)
     expr))
+
+
+(defn ^:async await-all
+  "Await completion of async execution on a collection of promises. Has
+   no effect in CLJ, but in CLJS it uses JS-Promise.all"
+  [promise-coll]
+  #?(:cljs (-> (vec promise-coll)
+               clj->js
+               js/Promise.all
+               await
+               js->clj
+               vec)
+     :clj promise-coll))
 
 
 ;; --- Backfill ---
@@ -151,7 +165,8 @@
 
 
 (defn hex-str
-  "Return Hexadecimal string representation of the given number."
+  "Return Hexadecimal string representation of the given number. The
+   hex string is not padded unless `len` is specified."
   ([num]
    #?(:cljs (.toString num 16)
       :clj (format "%x" num)))
@@ -161,6 +176,18 @@
                    hs))
       :clj (-> (str "%0" len "x")
                (format num)))))
+
+
+(defn bytes->hex-lower-case
+  "Turn a byte array into a lower-case hex string."
+  ^String [^bytes payload]
+  #?(:cljs (-> payload
+               (amap idx _ (-> (aget ^ints payload idx)
+                               (.toString 16)
+                               (.padStart 2 "0")))
+               str/join)
+     :clj (-> (HexFormat/of)
+              (.formatHex payload))))
 
 
 ;; --- String pruning ---
@@ -337,6 +364,26 @@
     m))
 
 
+(defn keywordize-keys-recursively
+  "Like clojure.walk/keywordize-keys, but does so recursively."
+  [data]
+  (-> (fn [element]
+        (if (map? element)
+          (walk/keywordize-keys element)
+          element))
+      (walk/postwalk data)))
+
+
+(defn stringify-keys-recursively
+  "Like clojure.walk/stringify-keys, but does so recursively."
+  [data]
+  (-> (fn [element]
+        (if (map? element)
+          (walk/stringify-keys element)
+          element))
+      (walk/postwalk data)))
+
+
 ;; --- Exception convenience ---
 
 
@@ -393,11 +440,28 @@
    {:found <found>} data. The `enum-set-or-map` argument must be a
    set or a map."
   [found enum-set-or-map]
+  (expected! enum-set-or-map #(and (or (set? %) (map? %))
+                                   (not-empty %))
+             "a non-empty set or a map")
   (expected! found
              #(contains? enum-set-or-map %)
              (str "value to be either of " (if (map? enum-set-or-map)
                                              (keys enum-set-or-map)
                                              enum-set-or-map))))
+
+
+(defn expected-keys!
+  "Throw an 'Expected keys to be present <...>' exception with
+   {:found <found>} data. The `set-or-map` argument must be a
+   set or a map."
+  [set-or-map expected-ks]
+  (when-let [missing-ks (->> expected-ks
+                             (remove #(contains? set-or-map %))
+                             seq)]
+    (->> (map pr-str missing-ks)
+         (str/join ", ")
+         (str "keys to be present ")
+         (expected! set-or-map))))
 
 
 ;; --- Time tracking ---
@@ -621,12 +685,20 @@
                                (char? y)
                                (keyword? y)
                                (symbol? y)))
+        array? (fn [x]
+                 #?(:cljs (js/Array.isArray x)
+                    :clj (.isArray (.getClass x))))
         x (try
             (cp/datafy x)
             (catch #?(:clj Exception :cljs :default) _
               x))]
     (cond
       (primitive? x) x
+      (array? x)     (as-> #?(:cljs ""
+                              :clj (str ":"
+                                        (.getComponentType (.getClass x)))) $
+                       (format "<array%s[%d]>" $ (alength x))
+                       (symbol $))
       (map? x)       (reduce-kv
                       (fn [m k v]
                         (assoc m (humanize k)
@@ -744,6 +816,21 @@
     #?(:cljs (let [encoder (js/TextEncoder.)]
                (.encode encoder s))
        :clj (.getBytes s))))
+
+
+(defn bytes->base64-url-encode
+  "URL-encode given byte array as a Base64 string."
+  ^String [^bytes payload]
+  #?(:cljs (-> (->> (js/Uint8Array. payload)
+                    (map #(js/String.fromCharCode %))
+                    (str/join ""))
+               (js/btoa)
+               (str/replace "+" "-")
+               (str/replace "/" "_")
+               (str/replace #"=+$" ""))
+     :clj (-> ^Base64$Encoder (Base64/getUrlEncoder)
+              (.withoutPadding)
+              (.encodeToString payload))))
 
 
 (defn bytes->base64-string ^String [^bytes raw-bytes]

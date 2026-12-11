@@ -5,6 +5,7 @@
  {module/core      {:local/root "module-core"}
   module/core-dev  {:local/root "module-core-dev"}
   module/core-auth {:local/root "module-core-auth"}
+  module/core-yaml {:local/root "module-core-yaml"}
   ;; --- Java JSON dependency (uncomment ONLY one) ---
   module/json-charred   {:local/root "module-core-json-charred"}
   ;module/json-cheshire  {:local/root "module-core-json-cheshire"}
@@ -12,7 +13,7 @@
   ;module/json-jsonista  {:local/root "module-core-json-jsonista"}
   ;; --- runtime/dev dependencies for module-core ---
   ;; Clojure
-  org.clojure/clojure {:mvn/version "1.12.6"}
+  org.clojure/clojure {:mvn/version "1.12.7"}
   ;; ClojureScript
   thheller/shadow-cljs {:mvn/version "3.4.11"}  ; adds CLJS 1.12.145
   ;; --- Debugging ---

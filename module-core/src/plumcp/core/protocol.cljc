@@ -39,6 +39,11 @@
   (obtain-list [this method-name] "Obtain list for this capability/method"))
 
 
+(defprotocol IMcpListedExtraCapability
+  (obtain-list-extra [this method-name]
+    "Obtain the extra list for this capability/method"))
+
+
 (defprotocol IMcpInvokableCapability
   (find-handler [this args]
     "Find handler based on args, returning {:handler ...} on success,

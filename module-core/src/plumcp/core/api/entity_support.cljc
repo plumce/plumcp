@@ -11,6 +11,7 @@
   "Convenience fns for making schema entities."
   (:require
    [plumcp.core.api.entity-gen :as eg]
+   [plumcp.core.api.era26-entity-gen :as e26eg]
    [plumcp.core.constant :as const]
    [plumcp.core.schema.schema-defs :as sd]
    [plumcp.core.util :as u]))
@@ -266,3 +267,13 @@
   "Return task error, assuming the task is already in 'failed' state."
   [^{:see [sd/Task]} task]
   (get-in task [const/meta-key :error]))
+
+
+;; --- Era conversion ---
+
+
+(defn as-era26-request
+  [era25-request request-meta-object]
+  (-> era25-request
+      (assoc :request-meta-object request-meta-object)
+      (e26eg/make-jsonrpc-request)))

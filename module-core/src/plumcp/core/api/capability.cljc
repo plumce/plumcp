@@ -11,9 +11,11 @@
   "Convenience functions for building MCP capability."
   (:require
    [plumcp.core.api.entity-gen :as eg]
+   [plumcp.core.api.era26-entity-gen :as e26eg]
    [plumcp.core.deps.runtime-support :as rs]
    [plumcp.core.impl.impl-capability :as ic]
    [plumcp.core.impl.method-handler :as mh]
+   [plumcp.core.schema.era26-schema-defs :as e26sd]
    [plumcp.core.schema.json-rpc :as jr]
    [plumcp.core.schema.schema-defs :as sd]
    [plumcp.core.util :as u :refer [#?(:cljs format)]]))
@@ -90,6 +92,30 @@
                               (mh/make-call-tool-handler input-schema))]
     (-> (eg/make-tool name input-schema options)
         (ic/make-tools-capability-item call-tool-handler))))
+
+
+(defn ^{:see [e26eg/make-skill
+              ic/make-skills-capability]}  make-skill-item
+  "Make a skills capability item. A collection of such items is used
+   to make skills capability. The `handler` is an arity-1 function
+   accepting skill kwargs, returning skills-get result."
+  [^{:see [e26eg/make-skill]} skill
+   ^{:see [e26eg/make-get-skill-request
+           e26eg/make-get-skill-result]} handler]
+  (let [skill-handler (fn [{:keys [method]
+                            :as kwargs}]
+                        (condp = method
+                          ;; method: skills/get
+                          e26sd/method-skills-get
+                          (-> (handler kwargs)
+                              mh/as-get-skill-result)
+                          ;; method: resources/read
+                          sd/method-resources-read
+                          (-> (handler kwargs)
+                              mh/as-read-resource-result)
+                          ;; else error
+                          (u/expected-keys! kwargs [:method])))]
+    (ic/make-skills-capability-item skill skill-handler)))
 
 
 ;; --- Primitives ---
@@ -223,27 +249,50 @@
                  - arity-0 function returning a vector of tool items
     :tasks     - tasks capability
     :completion-prompt-refs - vector of prompt ref items
-    :completion-resource-refs - vector of resource ref items}"
+    :completion-resource-refs - vector of resource ref items
+    ;; --- extensions ---
+    :skills    - skill capability items (either of the following)
+                 - vector of skill items
+                 - deref'able vector of skill items (e.g. atom)
+                 - arity-0 function returning a vector of skill items}"
   [{:keys [^{:see [make-prompt-item]} prompts
            ^{:see [make-tool-item]} tools
            ^{:see [make-resource-item]} resources
            ^{:see [make-resource-template-item]} resource-templates
            ^{:see [make-completions-reference-item]} completion-prompt-refs
-           ^{:see [make-completions-reference-item]} completion-resource-refs]}]
+           ^{:see [make-completions-reference-item]} completion-resource-refs
+           ^{:see [make-skill-item]} skills]}]
   (let [cap-prompts (some-> prompts
                             ic/make-prompts-capability)
-        cap-resources (when (or resources resource-templates)
-                        (ic/make-resources-capability resources
-                                                      resource-templates))
+        cap-resources (when (or resources resource-templates skills)
+                        (letfn [(skill-res [each-skill]
+                                  (let [handler (:handler each-skill)]
+                                    (->> (:resources each-skill)
+                                         (map #(assoc % :handler handler)))))
+                                (skill-res-items []
+                                  (->> skills
+                                       (mapcat skill-res)
+                                       vec
+                                       constantly))]
+                          (->> {:get-extra-resource-items (skill-res-items)}
+                               (ic/make-resources-capability resources
+                                                             resource-templates))))
         cap-tools (some-> tools
                           ic/make-tools-capability)
         cap-completion (when (or completion-prompt-refs
                                  completion-resource-refs)
                          (ic/make-completions-capability
                           (or completion-prompt-refs [])
-                          (or completion-resource-refs [])))]
+                          (or completion-resource-refs [])))
+        ;; extensions
+        cap-skills (some-> skills
+                           ic/make-skills-capability)]
     (-> ic/default-server-capabilities
         (ic/update-prompts-capability cap-prompts)
         (ic/update-resources-capability cap-resources)
         (ic/update-tools-capability cap-tools)
-        (ic/update-completions-capability cap-completion))))
+        (ic/update-completions-capability cap-completion)
+        ;; --- extensions ---
+        (ic/update-skills-capability cap-skills)
+        ;;
+        )))
