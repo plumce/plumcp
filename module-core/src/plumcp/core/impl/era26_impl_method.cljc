@@ -164,8 +164,10 @@
       (let [uri (:uri params)
             uri-prefix (str uri
                             (when-not (str/ends-with? uri "/") "/"))
-            resources-list (p/obtain-all resources-capability
-                                         sd/method-resources-list)]
+            resources-list (concat (p/obtain-list-extra resources-capability
+                                                        sd/method-resources-list)
+                                   (p/obtain-list resources-capability
+                                                  sd/method-resources-list))]
         (-> {:resources (filterv (fn [res]
                                    (str/starts-with? (:uri res)
                                                      uri-prefix))

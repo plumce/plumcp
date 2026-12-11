@@ -77,27 +77,26 @@
                          :or {declaration {:listChanged true}
                               get-extra-items-list-map (constantly {})
                               find-handler find-named-handler}}]
-  (reify
-    p/IMcpCapability
-    (get-capability-declaration [_] declaration)
-    p/IMcpListedCapability
-    (obtain-list [_ method-name] (as-> (get-items-list-map) $
-                                   (get $ method-name)
-                                   (mapv #(dissoc % :handler :matcher)
-                                         $)))
-    p/IMcpListedExtraCapability
-    (obtain-all  [_ method-name] (as-> (get-items-list-map) $
-                                   (merge-with concat $
-                                               (get-extra-items-list-map))
-                                   (get $ method-name)
-                                   (mapv #(dissoc % :handler :matcher)
-                                         $)))
-    p/IMcpInvokableCapability
-    (find-handler [_ args] (as-> (get-items-list-map) $
-                             (vals $)
-                             (concat $ (vals (get-extra-items-list-map)))
-                             (apply concat $)
-                             (find-handler $ args)))))
+  (letfn [(get-list [items-list-map method-name]
+            (as-> items-list-map $
+              (get $ method-name)
+              (mapv #(dissoc % :handler :matcher)
+                    $)))]
+    (reify
+      p/IMcpCapability
+      (get-capability-declaration [_] declaration)
+      p/IMcpListedCapability
+      (obtain-list [_ method-name] (-> (get-items-list-map)
+                                       (get-list method-name)))
+      p/IMcpListedExtraCapability
+      (obtain-list-extra [_ method-name] (-> (get-extra-items-list-map)
+                                             (get-list method-name)))
+      p/IMcpInvokableCapability
+      (find-handler [_ args] (as-> (get-items-list-map) $
+                               (vals $)
+                               (concat $ (vals (get-extra-items-list-map)))
+                               (apply concat $)
+                               (find-handler $ args))))))
 
 
 ;; List-Changed support

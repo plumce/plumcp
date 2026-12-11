@@ -40,7 +40,8 @@
 
 
 (defprotocol IMcpListedExtraCapability
-  (obtain-all [this method-name] "Obtain all for this capability/method"))
+  (obtain-list-extra [this method-name]
+    "Obtain the extra list for this capability/method"))
 
 
 (defprotocol IMcpInvokableCapability
